@@ -1,3 +1,11 @@
+## [1.0.28] - 2026-12-09
+
+### Fixed
+
+- `caddy-k8s@7cc3920`: CORS headers are only sent when the request Origin is in the
+  allowed list. A single-origin Ingress used to answer every client with
+  `Access-Control-Allow-Origin` set to the configured origin.
+
 ## [1.0.27] - 2026-12-09
 
 ### Fixed
