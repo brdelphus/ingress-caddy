@@ -1,3 +1,14 @@
+## [0.9.38] - 2026-12-09
+
+### Fixed
+
+- Chart: `tls.acme.storage: filesystem` was documented as `/data/caddy` but never
+  rendered, so CertMagic wrote its accounts and certificates to
+  `/root/.local/share/caddy` — outside the persistive volume. Every pod restart
+  registered a fresh ACME account (Let's Encrypt `429 /acme/new-acct`) and lost
+  the issued certificate. Now emits `storage file_system <tls.acme.storagePath>`
+  (default `/data/caddy`).
+
 ## [1.0.34] - 2026-12-09
 
 ### Fixed
