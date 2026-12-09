@@ -1,3 +1,12 @@
+## [1.0.26] - 2026-12-09
+
+### Fixed
+
+- `caddy-k8s@60f32e8`: the controller no longer re-pushes an identical certificate on
+  every start. The push rewrote the config, which reloaded Caddy, which
+  re-provisioned the module — a reload storm that also left Ingresses without
+  their certificate on some pods.
+
 ## [1.0.25] - 2026-12-09
 
 ### Fixed
