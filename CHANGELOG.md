@@ -1,3 +1,13 @@
+## [1.0.30] - 2026-12-09
+
+### Fixed
+
+- `caddy-k8s@b2c20a8`: the module-wide skip lists (`automatic_https.skip_certificates`
+  and the access-log `skip_hosts`) are written once by a debounced reconcile
+  instead of once per Ingress. The per-Ingress writes reloaded Caddy mid-sync,
+  so the lists ended up holding only the first Ingress and flipped between
+  values continuously.
+
 ## [1.0.29] - 2026-12-09
 
 ### Fixed
