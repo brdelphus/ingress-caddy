@@ -1,4 +1,4 @@
-FROM caddy:2.11.2-builder AS builder
+FROM caddy:2.11.9-builder AS builder
 
 ARG TARGETPLATFORM
 ARG BUILDPLATFORM
@@ -16,16 +16,16 @@ ENV CGO_ENABLED=0
 
 RUN set -eux; \
     xcaddy build \
-    --with github.com/corazawaf/coraza-caddy/v2@v2.5.0 \
-    --with github.com/mholt/caddy-l4@v0.1.0 \
+    --with github.com/corazawaf/coraza-caddy/v2@v2.6.2 \
+    --with github.com/mholt/caddy-l4@v0.1.3 \
     --with github.com/mholt/caddy-ratelimit@v0.1.0 \
-    --with github.com/caddyserver/cache-handler@v0.16.0 \
+    --with github.com/caddyserver/cache-handler@v0.17.0 \
     --with github.com/porech/caddy-maxmind-geolocation@v1.0.3 \
-    --with github.com/hslatman/caddy-crowdsec-bouncer@v0.12.1 \
-    --with pkg.jsn.cam/caddy-defender=github.com/jasonlovesdoggo/caddy-defender@v0.10.0 \
-    --with github.com/greenpau/caddy-security@v1.1.62 \
-    --with github.com/brdelphus/caddy-k8s@ffb3c7b \
-    --with github.com/pberkel/caddy-storage-redis@v1.8.0 \
+    --with github.com/hslatman/caddy-crowdsec-bouncer@v0.15.1 \
+    --with pkg.jsn.cam/caddy-defender=github.com/jasonlovesdoggo/caddy-defender@v0.10.2 \
+    --with github.com/greenpau/caddy-security@v1.8.1 \
+    --with github.com/brdelphus/caddy-k8s@897e61c \
+    --with github.com/pberkel/caddy-storage-redis@v1.9.0 \
     ${DNS_PROVIDER:+--with ${DNS_PROVIDER}}
 
 # Chainguard static: distroless Wolfi base, 0 CVEs, daily rebuilds, Sigstore-signed

@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.0.24 / chart 0.9.27
+
+#### Fixes
+
+- **Load balancing across replicas.** Routes dialled the Service DNS name, so
+  Caddy had a single upstream: the keepalive pool pinned one connection to one
+  replica and every request landed on the same pod no matter how many replicas
+  existed. The controller now indexes EndpointSlices and programs one upstream
+  per ready pod with a `round_robin` selection policy, updating on pod churn.
+- **Certificate pushes are retried.** A config reload cancelled the push
+  mid-flight and nothing retried it, so that pod answered TLS handshakes with
+  `tlsv1 alert internal error` until the next watch event minutes later — part
+  of a DaemonSet served HTTPS and part did not. Pushes now use their own context
+  with exponential backoff.
+- **No more ACME orders for Secret-backed hosts.** Hosts whose certificate comes
+  from an Ingress Secret are written into `automatic_https.skip_certificates`,
+  so Caddy no longer races its own Let's Encrypt order against it (failed
+  handshakes during the order, duplicate-certificate quota spent).
+
+#### Dependency updates
+
+- Base caddy `2.11.2` → `2.11.9`; caddy-k8s pinned to `897e61c`
+- caddy-l4 `0.1.0` → `0.1.3`, cache-handler `0.16.0` → `0.17.0`
+- coraza-caddy `2.5.0` → `2.6.2`, caddy-crowdsec-bouncer `0.12.1` → `0.15.1`
+- caddy-security `1.1.62` → `1.8.1`, caddy-defender `0.10.0` → `0.10.2`
+- caddy-storage-redis `1.8.0` → `1.9.0`
+
 ## 1.0.23 / chart 0.9.26
 
 #### Fixes
