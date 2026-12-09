@@ -1,3 +1,13 @@
+## [1.0.33] - 2026-12-09
+
+### Fixed
+
+- `caddy-k8s@797bf4b`: the controller owns the HTTP→HTTPS redirects
+  (`automatic_https.disable_redirects`) and emits them for every Ingress with a
+  `spec.tls` block, excluding `/.well-known/acme-challenge/*`. Caddy's automatic
+  redirect answered 308 for the challenge path too, so `tls: certmagic` issuance
+  failed with `tls: internal error`.
+
 ## [1.0.32] - 2026-12-09
 
 ### Fixed
