@@ -1,3 +1,15 @@
+## [1.0.25] - 2026-12-09
+
+### Fixed
+
+- `caddy-k8s@9ac5265`: the controller no longer fights Caddy's config reload.
+  Routes are built with pod IPs from the start (endpoint index seeded with a
+  synchronous list) and `automatic_https.skip_certificates` is only written when
+  the live config differs, so a module restart cannot trigger another reload.
+- Secret-backed hosts are registered as managed before the certificate is
+  pushed, so automatic HTTPS does not open an ACME order for a private name
+  while cert-manager is still issuing.
+
 # Changelog
 
 ## 1.0.24 / chart 0.9.27
