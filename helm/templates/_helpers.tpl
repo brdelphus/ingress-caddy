@@ -129,7 +129,11 @@ Generate the Caddyfile content
   ocsp_interval {{ .Values.tls.acme.ocspCheckInterval }}
   {{- end }}
 
-  {{- if eq .Values.tls.acme.storage "kubernetes" }}
+  {{- if eq .Values.tls.acme.storage "filesystem" }}
+  {{- if .Values.tls.acme.storagePath }}
+  storage file_system {{ .Values.tls.acme.storagePath }}
+  {{- end }}
+  {{- else if eq .Values.tls.acme.storage "kubernetes" }}
   storage kubernetes {
     namespace {{ .Release.Namespace }}
   }

@@ -266,6 +266,10 @@ tls:
     # kubernetes is not built into the image: the module behind it is no longer
     # published, so keep certificates in a PVC/hostPath or in Redis instead.
     storage: filesystem
+    # Directory inside the pod for CertMagic state (accounts + certificates).
+    # Must sit on a persistent volume (persistence.enabled) or every restart
+    # registers a new ACME account and burns the CA's registration rate limit.
+    storagePath: /data/caddy
 
     # ── On-Demand TLS ───────────────────────────────────────────────────────────
     # Issue certificates dynamically on first request. No need to pre-list domains
