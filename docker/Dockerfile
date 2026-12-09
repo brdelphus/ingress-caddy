@@ -25,7 +25,6 @@ RUN set -eux; \
     --with pkg.jsn.cam/caddy-defender=github.com/jasonlovesdoggo/caddy-defender@v0.10.0 \
     --with github.com/greenpau/caddy-security@v1.1.62 \
     --with github.com/brdelphus/caddy-k8s@ffb3c7b \
-    --with github.com/brdelphus/caddy-kubernetes-storage@22ad645 \
     --with github.com/pberkel/caddy-storage-redis@v1.8.0 \
     ${DNS_PROVIDER:+--with ${DNS_PROVIDER}}
 

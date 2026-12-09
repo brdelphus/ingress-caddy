@@ -9,6 +9,9 @@
   below an unset app (`invalid traversal path at: config/apps/tls/certificates`),
   so on a DaemonSet the Ingress served HTTPS only on the nodes whose pods
   happened to carry the app. Bumps caddy-k8s to ffb3c7b.
+- Drop `caddy-kubernetes-storage` from the image: the module is no longer
+  published, so the build failed at `go get`. CertMagic keeps `filesystem` and
+  `redis` storage; TLS for Ingresses still comes from cert-manager Secrets.
 
 ## [1.0.22] - 2026-05-05
 
