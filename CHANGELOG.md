@@ -1,3 +1,12 @@
+## [1.0.31] - 2026-12-09
+
+### Fixed
+
+- `caddy-k8s@4bebc87`: config writes fall back to `PATCH` when the target path
+  already exists. `PUT` only creates, so Caddy answered `409` and the access-log
+  `skip_hosts` list was never updated — `caddy.ingress/access-log: "false"`
+  Ingresses kept being logged.
+
 ## [1.0.30] - 2026-12-09
 
 ### Fixed
