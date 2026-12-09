@@ -1,3 +1,12 @@
+## [1.0.34] - 2026-12-09
+
+### Fixed
+
+- `caddy-k8s@d50a493`: TLS automation policies are looked up by array index instead
+  of `/id/<id>`. The `/id/` lookup misses array entries, so every sync appended a
+  duplicate policy and the config load failed with `duplicate ID ... found at
+  policies/1 and policies/2`, cancelling ACME orders in flight.
+
 ## [1.0.33] - 2026-12-09
 
 ### Fixed
