@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.23 / chart 0.9.26
+
+#### Fixes
+
+- Create the Caddy `tls` app before pushing a certificate. A Caddyfile without
+  any `tls` directive leaves `apps/tls` unset, and the admin API cannot POST
+  below an unset app (`invalid traversal path at: config/apps/tls/certificates`),
+  so on a DaemonSet the Ingress served HTTPS only on the nodes whose pods
+  happened to carry the app. Bumps caddy-k8s to ffb3c7b.
+
 ## [1.0.22] - 2026-05-05
 
 ### Dependency updates
