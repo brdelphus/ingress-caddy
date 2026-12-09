@@ -1,3 +1,13 @@
+## [1.0.29] - 2026-12-09
+
+### Fixed
+
+- `caddy-k8s@0e76c5f`: every admin write is conditional on the live config, so a
+  module restart no longer triggers another reload (reload loop with hundreds of
+  cancelled writes per minute). Access logging, the default logger's exclude
+  list, `skip_hosts` and the certificate push all compare first; the push also
+  creates `load_pem` when it is still null instead of failing with 500.
+
 ## [1.0.28] - 2026-12-09
 
 ### Fixed
