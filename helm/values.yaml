@@ -262,7 +262,9 @@ tls:
     ca: ""
     # Challenge type: http | tls-alpn | dns
     challenge: http
-    # Storage backend: filesystem | kubernetes | redis
+    # Storage backend: filesystem | redis
+    # kubernetes is not built into the image: the module behind it is no longer
+    # published, so keep certificates in a PVC/hostPath or in Redis instead.
     storage: filesystem
 
     # ── On-Demand TLS ───────────────────────────────────────────────────────────
