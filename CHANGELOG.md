@@ -1,3 +1,12 @@
+## [1.0.35] - 2026-12-09
+
+### Fixed
+
+- `caddy-k8s@bdd95f9`: repointing an Ingress at a different
+  `spec.tls.secretName` appends a second `load_pem` entry for the same host, and
+  Caddy keeps serving whichever entry it loaded first — the host stayed on the
+  stale certificate until a restart. Superseded entries are now unloaded, so the
+  newest certificate for a host is authoritative.
 ## [0.9.38] - 2026-12-09
 
 ### Fixed
