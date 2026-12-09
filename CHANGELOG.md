@@ -1,3 +1,11 @@
+## [1.0.27] - 2026-12-09
+
+### Fixed
+
+- `caddy-k8s@822861a`: certificates are appended to `tls.certificates.load_pem`
+  instead of replacing the whole object. Each push used to evict the previously
+  loaded certificate, so only the last Secret-backed Ingress kept its TLS.
+
 ## [1.0.26] - 2026-12-09
 
 ### Fixed
