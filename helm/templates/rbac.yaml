@@ -48,6 +48,12 @@ rules:
   - apiGroups: [""]
     resources: ["services", "endpoints"]
     verbs: ["get", "list", "watch"]
+  # EndpointSlices give the controller the pod addresses it programmes as
+  # reverse_proxy upstreams. Without them routes fall back to the Service DNS
+  # name, which leaves Caddy with a single upstream and pins one replica.
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list", "watch"]
   - apiGroups: [""]
     resources: ["secrets"]
     {{- if and .Values.tls.acme.enabled (eq .Values.tls.acme.storage "kubernetes") }}

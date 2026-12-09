@@ -19,6 +19,9 @@
   so Caddy no longer races its own Let's Encrypt order against it (failed
   handshakes during the order, duplicate-certificate quota spent).
 
+- **RBAC for EndpointSlices.** The ClusterRole now grants `discovery.k8s.io`
+  `endpointslices` so the controller can resolve pod addresses.
+
 #### Dependency updates
 
 - Base caddy `2.11.2` → `2.11.9`; caddy-k8s pinned to `897e61c`
