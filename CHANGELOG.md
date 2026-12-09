@@ -1,3 +1,13 @@
+## [1.0.32] - 2026-12-09
+
+### Fixed
+
+- `caddy-k8s@cafdf49`: `tls: certmagic` now works — the HTTP→HTTPS redirect no
+  longer swallows `/.well-known/acme-challenge/`, which made Let's Encrypt's
+  HTTP-01 validation fail with `tls: internal error`.
+- `caddy-k8s@cafdf49`: deleting an Ingress (or its Secret) unloads the certificate
+  instead of leaving it served by every pod until a restart.
+
 ## [1.0.31] - 2026-12-09
 
 ### Fixed

@@ -24,7 +24,7 @@ RUN set -eux; \
     --with github.com/hslatman/caddy-crowdsec-bouncer@v0.15.1 \
     --with pkg.jsn.cam/caddy-defender=github.com/jasonlovesdoggo/caddy-defender@v0.10.2 \
     --with github.com/greenpau/caddy-security@v1.8.1 \
-    --with github.com/brdelphus/caddy-k8s@4bebc87 \
+    --with github.com/brdelphus/caddy-k8s@cafdf49 \
     --with github.com/pberkel/caddy-storage-redis@v1.9.0 \
     ${DNS_PROVIDER:+--with ${DNS_PROVIDER}}
 
