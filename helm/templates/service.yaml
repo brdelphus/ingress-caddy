@@ -18,7 +18,11 @@ spec:
   {{- if .Values.service.loadBalancerIP }}
   loadBalancerIP: {{ .Values.service.loadBalancerIP }}
   {{- end }}
+  {{- /* Only valid on externally reachable Services; the API server rejects it
+         on ClusterIP. */}}
+  {{- if has .Values.service.type (list "LoadBalancer" "NodePort") }}
   externalTrafficPolicy: {{ .Values.service.externalTrafficPolicy }}
+  {{- end }}
   {{- if .Values.service.ipDualStack.enabled }}
   {{- if .Values.service.ipDualStack.ipFamilies }}
   ipFamilies:
@@ -39,6 +43,12 @@ spec:
       port: 443
       targetPort: 443
       protocol: TCP
+    {{- if .Values.hostPorts.http3 }}
+    - name: https-udp
+      port: {{ .Values.hostPorts.http3Port }}
+      targetPort: {{ .Values.hostPorts.http3Port }}
+      protocol: UDP
+    {{- end }}
     {{- range .Values.l4.hostPorts }}
     - name: l4-{{ .port }}-{{ .protocol | lower }}
       port: {{ .port }}
