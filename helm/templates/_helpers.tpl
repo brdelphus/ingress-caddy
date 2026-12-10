@@ -164,6 +164,26 @@ Generate the Caddyfile content
       waf_mode         {{ .Values.k8sIngress.security.wafMode }}
       security_headers {{ if .Values.k8sIngress.security.securityHeaders }}on{{ else }}off{{ end }}
       inject_real_ip   {{ if .Values.k8sIngress.security.injectRealIP }}on{{ else }}off{{ end }}
+      {{- if and .Values.securityHeaders.enabled .Values.k8sIngress.security.securityHeaders }}
+      {{- if .Values.securityHeaders.hsts.enabled }}
+      header Strict-Transport-Security "max-age={{ .Values.securityHeaders.hsts.maxAge | int64 }}{{- if .Values.securityHeaders.hsts.includeSubDomains }}; includeSubDomains{{- end }}{{- if .Values.securityHeaders.hsts.preload }}; preload{{- end }}"
+      {{- end }}
+      {{- if .Values.securityHeaders.xContentTypeOptions }}
+      header X-Content-Type-Options   "nosniff"
+      {{- end }}
+      {{- if .Values.securityHeaders.xFrameOptions }}
+      header X-Frame-Options          "{{ .Values.securityHeaders.xFrameOptions }}"
+      {{- end }}
+      {{- if .Values.securityHeaders.referrerPolicy }}
+      header Referrer-Policy          "{{ .Values.securityHeaders.referrerPolicy }}"
+      {{- end }}
+      {{- if .Values.securityHeaders.permissionsPolicy }}
+      header Permissions-Policy       "{{ .Values.securityHeaders.permissionsPolicy }}"
+      {{- end }}
+      {{- if .Values.securityHeaders.removeServerHeader }}
+      header -Server
+      {{- end }}
+      {{- end }}
     }
     {{- if .Values.redis.enabled }}
     redis {
@@ -388,7 +408,7 @@ Generate the Caddyfile content
   {{- if .Values.securityHeaders.enabled }}
   header {
     {{- if .Values.securityHeaders.hsts.enabled }}
-    Strict-Transport-Security "max-age={{ .Values.securityHeaders.hsts.maxAge }}{{- if .Values.securityHeaders.hsts.includeSubDomains }}; includeSubDomains{{- end }}{{- if .Values.securityHeaders.hsts.preload }}; preload{{- end }}"
+    Strict-Transport-Security "max-age={{ .Values.securityHeaders.hsts.maxAge | int64 }}{{- if .Values.securityHeaders.hsts.includeSubDomains }}; includeSubDomains{{- end }}{{- if .Values.securityHeaders.hsts.preload }}; preload{{- end }}"
     {{- end }}
     {{- if .Values.securityHeaders.xContentTypeOptions }}
     X-Content-Type-Options "nosniff"
