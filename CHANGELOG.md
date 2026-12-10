@@ -1,3 +1,10 @@
+## [1.0.38] - 2026-12-09
+
+### Changed
+
+- Re-pin the module to caddy-k8s `f004390` after rewriting that repository's
+  history. No code change: the commit is byte-identical, only commit messages
+  were rewritten.
 ## [0.9.45] - 2026-12-09
 
 ### Fixed
