@@ -1,21 +1,17 @@
 # ingress-caddy
 
-> **Status: working, not yet battle-tested.**
-> Core functionality is operational and runs in a personal k3s cluster, but this project is still early. More real-world testing, edge case coverage, and community feedback is needed before it can be considered stable for general use. Contributions and issue reports are very welcome.
+**Caddy as a Kubernetes ingress controller.** A custom [Caddy](https://caddyserver.com) image built to replace Traefik or ingress-nginx, shipped with a Helm chart where every feature is a toggle.
 
-A custom [Caddy](https://caddyserver.com) image for Kubernetes, built to replace Traefik or nginx-ingress. Ships with a Helm chart that makes every feature toggleable.
+| | |
+|---|---|
+| Chart | `0.9.46` |
+| Image | `1.0.38` on top of Caddy `2.11.9` — `ghcr.io/brdelphus/ingress-caddy` |
+| Platforms | `linux/amd64` + `linux/arm64`, built natively (no QEMU) |
+| Verified | 82 test cases across 7 suites, run against a live k3s cluster with real DNS |
 
-TLS is opt-in per Ingress: add `spec.tls` with a `secretName` and the module loads the certificate from the Kubernetes Secret automatically. Ingresses without `spec.tls` are HTTP only.
-
-Includes a built-in Kubernetes Ingress controller — apps set `ingressClassName: caddy` and routes appear in Caddy automatically, no manual config editing required.
-
-Supports two deployment modes:
-- **DaemonSet + hostPorts** — runs on every node, binds ports directly. Ideal for bare-metal k3s.
-- **Deployment + LoadBalancer** — fixed replica count behind MetalLB or a cloud LB (AWS NLB, GCE, etc.).
+Status is **verified, not beta**: routing, headers, security, TLS, streaming and the alternative deployment modes are all exercised by a repeatable test suite that runs against a real cluster and a real hostname, not mocks. The honest gaps are named at the bottom of this file — nothing else is claimed here that wasn't run.
 
 Created after migrating from ingress-nginx (deprecated) to Traefik, finding Traefik lacking, discovering Caddy, and realising there was no proper Kubernetes ingress support for it — so I built one.
-
-**Image:** `ghcr.io/brdelphus/ingress-caddy` — multi-arch: `linux/amd64` + `linux/arm64`, built natively (no QEMU)
 
 ---
 
@@ -34,14 +30,14 @@ Created after migrating from ingress-nginx (deprecated) to Traefik, finding Trae
 | [caddy-k8s](https://github.com/brdelphus/caddy-k8s) | [brdelphus](https://github.com/brdelphus) | Kubernetes Ingress controller |
 | [caddy-storage-redis](https://github.com/pberkel/caddy-storage-redis) | [Peter Berkel](https://github.com/pberkel) | TLS storage backend using Redis |
 
-All plugins are compiled into a single binary via [xcaddy](https://github.com/caddyserver/xcaddy). Multi-arch image: `linux/amd64` + `linux/arm64`, built natively (no QEMU).
+All plugins are compiled into one binary via [xcaddy](https://github.com/caddyserver/xcaddy).
 
-Ingress routes get **one upstream per ready pod with a `round_robin` policy** —
-the controller watches `EndpointSlices`, so requests spread evenly across
-replicas and the upstream list follows pod restarts and scaling. Certificates
-coming from an Ingress Secret are pushed to Caddy with retries and the host is
-excluded from Caddy's own ACME (`automatic_https.skip_certificates`), so the two
-never compete for the same name.
+Ingress routes get **one upstream per ready pod with `round_robin`**, because caddy-k8s watches `EndpointSlices`: traffic spreads evenly across replicas and the upstream list follows pod restarts and scaling. A certificate that comes from an Ingress Secret is pushed to Caddy with retries, and its hostname is excluded from Caddy's own ACME (`automatic_https.skip_certificates`) so the two never race for the same name.
+
+Two deployment modes:
+
+- **DaemonSet + hostPorts** — runs on every node and binds ports directly. Ideal for bare-metal k3s.
+- **Deployment + LoadBalancer** — fixed replica count behind MetalLB or a cloud LB (AWS NLB, GCE, etc.).
 
 ---
 
@@ -90,25 +86,19 @@ Internet ──80/443─▶  LoadBalancer (MetalLB / cloud) │
                   └─────────────────────────────────┘
 ```
 
-TLS is opt-in per Ingress via `spec.tls` — the caddy-k8s module loads certificates from Kubernetes Secrets and watches them for renewals. See the [TLS section](#tls) for details.
-
 ---
 
 ## Quick start
 
 ### 1. Prerequisites
 
-No hard dependencies. TLS certificates are loaded per-Ingress from Kubernetes Secrets — create them manually or use cert-manager to issue and renew them automatically:
+No hard dependencies. Certificates are handled either by [cert-manager](https://cert-manager.io) or by Caddy's built-in ACME — install cert-manager only if you want the former:
 
 ```bash
 helm install cert-manager jetstack/cert-manager -n cert-manager --set crds.enabled=true
 ```
 
-cert-manager stores issued certificates in Secrets. Point `spec.tls[].secretName` in your Ingress to the same Secret name and caddy-k8s will pick it up. Renewals are applied automatically without a restart.
-
-**Config hot-reload is built in.** The `k8s_config_reloader` module (enabled by default) watches the Caddyfile ConfigMap and calls Caddy's admin API when it changes — no pod restart ever needed, not even for Helm upgrades that modify the Caddyfile.
-
-Stakater Reloader is **not needed** and is disabled by default. If you prefer pod restarts over in-place reloads, set `configReloader.enabled: false` and `reloader.enabled: true` and install it separately:
+**Config hot-reload is built in.** The `k8s_config_reloader` module watches the Caddyfile ConfigMap and calls Caddy's admin API when it changes, so a Caddyfile edit — including one made by a Helm upgrade — is applied in place, without a pod restart. Stakater Reloader is **not needed** and is disabled by default. If you would rather restart pods than reload in place, set `configReloader.enabled: false` and `reloader.enabled: true`:
 
 ```bash
 helm install reloader stakater/reloader -n kube-system
@@ -147,11 +137,9 @@ realIP:
     - 127.0.0.1/32
 ```
 
-TLS is configured per Ingress via `spec.tls` — no global TLS backend needed. See the [TLS section](#tls) for details.
-
 ### 4. Point your apps at Caddy
 
-Create an `Ingress` resource pointing at your service. Add `spec.tls` to serve HTTPS and declare which TLS handler manages the cert:
+Create an `Ingress` with `spec.tls` — that block is what turns HTTPS on for the route, and `caddy.ingress/tls` declares who provisions the certificate:
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -181,15 +169,11 @@ spec:
                   number: 8080
 ```
 
-Routes appear in Caddy within seconds — no restart, no manual Caddyfile editing.
+Routes appear in Caddy within seconds — no restart, no manual Caddyfile editing. Without `spec.tls` the route is plain HTTP.
 
-- No `spec.tls` → plain HTTP.
-- `caddy.ingress/tls: certmagic` → CertMagic issues the cert proactively via ACME as soon as the Ingress is created (`spec.tls` with hosts, no `secretName`).
-- `caddy.ingress/tls: cert-manager` → cert-manager creates the Secret in `spec.tls.secretName`; caddy-k8s loads it.
+The three TLS modes, in one line each: no `spec.tls` → HTTP only; `caddy.ingress/tls: certmagic` → CertMagic issues via ACME as soon as the Ingress exists (hosts in `spec.tls`, no `secretName`); `caddy.ingress/tls: cert-manager` → cert-manager fills the Secret that caddy-k8s loads. Details in [TLS](#tls).
 
-Per-route behaviour (redirects, auth, CORS, rate limiting, etc.) is controlled via annotations — see the [annotation reference](#kubernetes-ingress-controller).
-
-See [`examples/`](examples/) for ready-to-use values files for common apps (Nextcloud, Mailu, Gitea, Grafana, Jellyfin, Vaultwarden, Authelia, AzuraCast).
+Per-route behaviour — redirects, auth, CORS, rate limiting — is annotation-driven; see the [annotation reference](#kubernetes-ingress-controller) and [`examples/`](examples/) for ready-to-use values for Nextcloud, Mailu, Gitea, Grafana, Jellyfin, Vaultwarden, Authelia and AzuraCast.
 
 ---
 
@@ -204,6 +188,8 @@ hostPorts:
   enabled: true
   http: 80
   https: 443
+  http3: true     # also bind 443/UDP, required for real HTTP/3
+  http3Port: 443
 
 # Cloud / MetalLB — fixed replica Deployment behind a LoadBalancer Service
 workloadType: Deployment
@@ -236,9 +222,9 @@ k8sIngress:
     injectRealIP: true         # X-Real-IP + X-Forwarded-* to upstream
 ```
 
-`k8sIngress.security.waf` controls whether the WAF handler is injected into each auto-generated route. To actually enable WAF, you also need `plugins.coraza.enabled: true` which loads the Coraza module and configures the ruleset — see the [WAF section](#waf-coraza--owasp-crs).
+`k8sIngress.security.waf` decides whether the WAF handler is injected into each auto-generated route; `plugins.coraza.enabled` is separately required to load the module and ruleset — see [WAF](#waf-coraza--owasp-crs).
 
-Per-Ingress behaviour is controlled via `caddy.ingress/` annotations on individual Ingress resources:
+Per-Ingress behaviour is controlled via `caddy.ingress/` annotations:
 
 | Annotation | Description |
 |---|---|
@@ -281,7 +267,7 @@ Full annotation reference and examples: [caddy-k8s](https://github.com/brdelphus
 
 ### Redis (bundled, optional)
 
-The Helm chart can deploy a Redis pod alongside Caddy using the [Bitnami Redis](https://github.com/bitnami/charts/tree/main/bitnami/redis) sub-chart. When enabled, caddy-k8s uses Redis to persist the Ingress → route ID mapping across Caddy restarts, preventing stale routes from accumulating when Ingresses are deleted while Caddy is down.
+The chart can deploy a Redis pod alongside Caddy using the [Bitnami Redis](https://github.com/bitnami/charts/tree/main/bitnami/redis) sub-chart. Enabled, caddy-k8s uses it to persist the Ingress → route ID mapping across Caddy restarts, so stale routes don't accumulate when Ingresses are deleted while Caddy is down.
 
 ```yaml
 redis:
@@ -295,13 +281,11 @@ redis:
       size: 1Gi
 ```
 
-All `redis.*` values are passed through to the Bitnami Redis sub-chart. The address is wired into caddy-k8s automatically — no manual configuration needed.
-
-To use an **external** Redis instead, leave `redis.enabled: false` and configure the address directly in the Caddyfile via the `k8s_ingress` global block.
+All `redis.*` values pass straight through to the sub-chart, and the address is wired into caddy-k8s automatically. For an **external** Redis, leave `redis.enabled: false` and set the address in the `k8s_ingress` global block of the Caddyfile.
 
 ### Built-in config reloader
 
-The `k8s_config_reloader` Caddy module watches the Caddyfile ConfigMap and reloads Caddy in-place via `POST /load` when it changes. No pod restart, no Stakater Reloader dependency.
+The `k8s_config_reloader` Caddy module watches the Caddyfile ConfigMap and reloads Caddy in-place via `POST /load` when it changes.
 
 ```yaml
 configReloader:
@@ -311,11 +295,9 @@ configReloader:
   # adminAPI: ""        # defaults to localhost:2019
 ```
 
-When enabled, Helm upgrades that modify the Caddyfile will no longer cause a rolling restart — Caddy picks up the new config within seconds.
-
 ### WAF (Coraza / OWASP CRS)
 
-`plugins.coraza` loads the Coraza module and configures the OWASP ruleset — this is always required if WAF is used anywhere. `k8sIngress.security.waf` sets the default for every Ingress route; the `caddy.ingress/waf` annotation overrides it per-Ingress.
+`plugins.coraza` loads the Coraza module and the OWASP ruleset — always required if WAF is used anywhere. `k8sIngress.security.waf` sets the default for every route; the `caddy.ingress/waf` annotation overrides it per Ingress.
 
 **WAF on all routes, opt-out per Ingress:**
 
@@ -360,7 +342,7 @@ metadata:
 
 **Per-Ingress WAF rules (auto-created ConfigMap):**
 
-When an Ingress is created with `caddy.ingress/waf: "on"` or `"detection"`, caddy-k8s automatically creates a ConfigMap named `<ingress-name>-waf-rules` in the same namespace and sets the `caddy.ingress/waf-rules-configmap` annotation on the Ingress. The ConfigMap is owned by the Ingress and will be garbage-collected when the Ingress is deleted.
+When an Ingress is created with `caddy.ingress/waf: "on"` or `"detection"`, caddy-k8s automatically creates a ConfigMap named `<ingress-name>-waf-rules` in the same namespace and sets the `caddy.ingress/waf-rules-configmap` annotation on the Ingress. The ConfigMap is owned by the Ingress and garbage-collected with it.
 
 Edit the ConfigMap to add per-Ingress Coraza directives:
 
@@ -381,7 +363,7 @@ data:
     SecRule ARGS "@contains badword" "id:1001,phase:2,deny,status:400"
 ```
 
-Directives are injected after the OWASP CRS Includes so `SecRuleRemoveById` and `SecRuleUpdateTargetById` work against already-loaded rules. The `SecRuleEngine` mode is always controlled by the `caddy.ingress/waf` annotation and cannot be overridden in the ConfigMap.
+Directives are injected after the OWASP CRS Includes so `SecRuleRemoveById` and `SecRuleUpdateTargetById` work against already-loaded rules. `SecRuleEngine` mode is always governed by the `caddy.ingress/waf` annotation and cannot be overridden in the ConfigMap.
 
 ### CrowdSec
 
@@ -445,7 +427,7 @@ plugins:
 
 ### Authentication & SSO (caddy-security)
 
-Built-in authentication portal supporting OAuth2, OIDC, SAML, LDAP with MFA. Replaces the need for Authelia/OAuth2-proxy for simple SSO use cases.
+Built-in authentication portal supporting OAuth2, OIDC, SAML and LDAP with MFA — no Authelia/OAuth2-proxy needed for simple SSO.
 
 ```yaml
 plugins:
@@ -511,7 +493,7 @@ kubectl create secret generic caddy-security-creds \
   -n caddy
 ```
 
-To protect a route, use the `caddy.ingress/auth-policy` annotation referencing a ConfigMap that contains the caddy-security `authorize` handler JSON:
+To protect a route, point `caddy.ingress/auth-policy` at a ConfigMap holding the caddy-security `authorize` handler JSON:
 
 ```yaml
 # 1. Create the policy ConfigMap (same namespace as the Ingress)
@@ -541,9 +523,7 @@ spec:
   ...
 ```
 
-The handler is injected after the WAF and before `reverse_proxy`. The `"primary"` value must match a policy name defined in `plugins.security.policies`.
-
-The authentication portal is served at `/auth/*` and handles OAuth callbacks automatically.
+The handler is injected after the WAF and before `reverse_proxy`; `"primary"` must match a policy name from `plugins.security.policies`. The portal itself is served at `/auth/*` and handles OAuth callbacks automatically.
 
 Documentation: [docs.authcrunch.com](https://docs.authcrunch.com)
 
@@ -583,7 +563,7 @@ l4:
 
 ### TLS
 
-TLS is configured per Ingress via `spec.tls`. Add a `spec.tls` block referencing a `kubernetes.io/tls` Secret and the caddy-k8s module loads the certificate into Caddy automatically. The secret is watched — renewals are applied without a restart. Ingresses without `spec.tls` are served over HTTP only.
+`spec.tls` on the Ingress is the switch: without it the route is HTTP only. With it, caddy-k8s loads the certificate from the referenced `kubernetes.io/tls` Secret and keeps watching it, so renewals land without a restart. The Secret must live in the **same namespace as the Ingress**.
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -613,7 +593,7 @@ spec:
                   number: 8080
 ```
 
-The Secret must exist in the **same namespace as the Ingress**. Use `caddy.ingress/tls: certmagic` instead to let CertMagic issue the cert via ACME — omit `secretName` in that case. See [`examples/caddy/cert-manager.yaml`](examples/caddy/cert-manager.yaml) and [`examples/caddy/certmagic.yaml`](examples/caddy/certmagic.yaml).
+Prefer CertMagic? Use `caddy.ingress/tls: certmagic` and omit `secretName` — the cert is issued via ACME and stored by Caddy itself. Working manifests for both: [`examples/caddy/cert-manager.yaml`](examples/caddy/cert-manager.yaml) and [`examples/caddy/certmagic.yaml`](examples/caddy/certmagic.yaml).
 
 ### Forward auth (Authelia / authentik)
 
@@ -773,12 +753,25 @@ Images are built on GitHub Actions using native runners (no QEMU):
 | `linux/amd64` | `ubuntu-latest` |
 | `linux/arm64` | `ubuntu-24.04-arm` |
 
-Both jobs build simultaneously, then a merge job creates the multi-arch manifest.
+Both jobs build simultaneously, then a merge job creates the multi-arch manifest. Tags pushed per release: `latest`, the release version from `VERSION` (e.g. `1.0.38`), and `sha-<short>`.
 
-Tags pushed on every merge to `main`:
-- `latest`
-- `2.11.2` (Caddy version from Dockerfile)
-- `sha-<short>` (commit SHA)
+---
+
+## What is verified, and what is not
+
+The suite that backs the status line above covers, on a live cluster with real DNS:
+
+- **Routing (16)** — path precedence, wildcard hosts, `rewrite-target`, server aliases, HTTPS upstreams, Ingress deletion removing the route without a restart.
+- **Headers (17)** — request/response header injection and removal, security headers, `X-Forwarded-*`, real client IP.
+- **Security (14)** — WAF on/off/detection per route, custom rules via ConfigMap, rate limiting, whitelist/blocklist CIDRs, basic auth, redirects.
+- **Backend auth (4)** — `auth-policy` handler injection order, forward auth blocking anonymous requests and passing identity upstream.
+- **Extended (21)** — transport timeouts, proxy versions, `tls-ondemand`, `tls-ca` overriding the Ingress CA, ConfigMap-driven WAF rules.
+- **Streaming (5)** — SSE without buffering, WebSocket upgrade and frames, `Alt-Svc`, a real QUIC request.
+- **Chart modes (5)** — Deployment with 2 replicas and 2 ready endpoints, own ingress class isolation, Redis-backed store, Caddyfile reloader, forward auth.
+
+TLS was exercised end to end with cert-manager: a `ClusterIssuer` against the Let's Encrypt **staging** endpoint, a `Certificate` per hostname, two full rotations with zero ACME traffic reaching the Caddy pods.
+
+Not exercised, and therefore not claimed: the `tracing` plugin against a real OTLP collector, `plugins.geoip` (needs a MaxMind database), and a complete caddy-security SSO login against a live identity provider.
 
 ---
 
