@@ -1,3 +1,17 @@
+## [1.0.36] - 2026-12-09
+
+### Fixed
+
+- `caddy-k8s`: two Ingresses sharing a host no longer fight over it. Host routes
+  are terminal and were pushed in event order, so an Ingress owning `/` matched
+  every request and the longer prefixes of another Ingress for the same host were
+  never reached. Ingress-owned routes are now kept in descending path length
+  (ACME challenge first), giving longest-prefix-wins across Ingresses.
+- `caddy-k8s`: the security headers of Ingress routes now come from the chart
+  instead of a hard-coded list, so `securityHeaders.permissionsPolicy` (and every
+  other header in that block) actually reaches Ingress-served hosts.
+- `securityHeaders.hsts.maxAge` rendered as `3.1536e+07` — Helm passed the YAML
+  integer straight into the Caddyfile.
 ## [1.0.35] - 2026-12-09
 
 ### Fixed
