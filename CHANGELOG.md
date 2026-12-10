@@ -1,3 +1,14 @@
+## [1.0.37] - 2026-12-09
+
+### Fixed
+
+- `caddy-k8s`: routes are no longer wrapped in a terminal host route with a
+  `subroute`. A request that missed every path of that Ingress was answered with
+  an empty 200 and the route list stopped there, so a second Ingress for the same
+  host was unreachable. Each path is now its own top-level route carrying the
+  host match (IP guards and the CORS preflight included), which lets a miss fall
+  through — combined with specificity ordering, that is longest-prefix-wins
+  across Ingresses.
 ## [1.0.36] - 2026-12-09
 
 ### Fixed
