@@ -1,3 +1,36 @@
+## [0.9.45] - 2026-12-09
+
+### Fixed
+
+- `service.externalTrafficPolicy` is only rendered for `LoadBalancer` and
+  `NodePort` Services. It was emitted unconditionally, so a `ClusterIP` Service
+  was rejected by the API server ("may only be set for externally-accessible
+  services").
+
+## [0.9.44] - 2026-12-09
+
+### Added
+
+- Render-time guard: `workloadType: Deployment` together with
+  `hostPorts.enabled=false` and `service.enabled=false` now fails at template
+  time, instead of installing a controller nothing can reach.
+## [0.9.43] - 2026-12-09
+
+### Fixed
+
+- `tls.certManagerCSI.enabled` is now `false` by default and the template fails
+  fast when it is enabled with an empty `dnsNames`. Previously the default
+  install requested a certificate with no identifiers, cert-manager answered
+  `400 acme malformed: NewOrder request did not specify any identifiers`, and the
+  pod stayed in `ContainerCreating` forever waiting for the volume.
+## [0.9.42] - 2026-12-09
+
+### Added
+
+- `hostPorts.http3` (default on): expose UDP 443 as a hostPort, and as a UDP port
+  on the Service in Deployment mode. Caddy serves HTTP/3 over UDP 443 and
+  advertises it with `Alt-Svc` on every HTTPS response; without the mapping the
+  QUIC handshake was refused while clients still tried it.
 ## [1.0.37] - 2026-12-09
 
 ### Fixed

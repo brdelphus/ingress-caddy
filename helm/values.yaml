@@ -229,7 +229,11 @@ tls:
   # External dependency — requires cert-manager + cert-manager-csi-driver.
   # Certificates are mounted as real files; Caddy's fsnotify handles rotation.
   certManagerCSI:
-    enabled: true
+    # Off by default: needs the cert-manager CSI driver installed, and it only
+    # makes sense once dnsNames is filled in. Enabling it with an empty list
+    # makes cert-manager refuse the Order ("did not specify any identifiers")
+    # and the pod never gets past mounting the volume.
+    enabled: false
     issuerName: letsencrypt-prod
     issuerKind: ClusterIssuer
     dnsNames: []
@@ -491,6 +495,11 @@ hostPorts:
   enabled: true
   http: 80
   https: 443
+  # Caddy answers HTTP/3 over UDP 443 and advertises it with Alt-Svc on every
+  # HTTPS response. Without a UDP port here the QUIC handshake is refused while
+  # clients still try it, so keep this in sync with what the node exposes.
+  http3: true
+  http3Port: 443
 
 serviceAccount:
   create: true

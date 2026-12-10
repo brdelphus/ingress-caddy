@@ -1,4 +1,7 @@
 {{- $isDaemonSet := ne .Values.workloadType "Deployment" -}}
+{{- if and (not $isDaemonSet) (not .Values.service.enabled) (not .Values.hostPorts.enabled) }}
+{{- fail "workloadType=Deployment with hostPorts.enabled=false and service.enabled=false leaves the controller with no reachable entry point" }}
+{{- end -}}
 apiVersion: apps/v1
 kind: {{ if $isDaemonSet }}DaemonSet{{ else }}Deployment{{ end }}
 metadata:
@@ -105,6 +108,14 @@ spec:
           hostPort: {{ .Values.hostPorts.https }}
           {{- end }}
           protocol: TCP
+        {{- if .Values.hostPorts.http3 }}
+        - name: https-udp
+          containerPort: {{ .Values.hostPorts.http3Port }}
+          {{- if .Values.hostPorts.enabled }}
+          hostPort: {{ .Values.hostPorts.http3Port }}
+          {{- end }}
+          protocol: UDP
+        {{- end }}
         - name: admin
           containerPort: {{ .Values.admin.port }}
           protocol: TCP
@@ -243,6 +254,9 @@ spec:
         {{- end }}
 
       {{- if .Values.tls.certManagerCSI.enabled }}
+      {{- if not .Values.tls.certManagerCSI.dnsNames }}
+      {{- fail "tls.certManagerCSI.enabled requires tls.certManagerCSI.dnsNames — an empty list makes cert-manager reject the Order" }}
+      {{- end }}
       - name: tls
         csi:
           driver: csi.cert-manager.io
