@@ -181,11 +181,28 @@ Per-route behaviour — redirects, auth, CORS, rate limiting — is annotation-d
 
 ### Workload type
 
+`service.exposure` picks how the controller is reachable with one value, the
+same selector the `caddy-gateway` chart uses — instead of colouring
+`service.enabled`, `service.type` and `hostPorts.enabled` independently, where a
+contradicting pair (an LB Service *and* host ports) silently steals the node's
+80/443.
+
+| `service.exposure` | Service | Service type | host ports |
+| ------------------ | ------- | ------------ | ---------- |
+| `""` (default) | from `service.enabled` | from `service.type` | from `hostPorts.enabled` |
+| `loadBalancer` | yes | `LoadBalancer` | off |
+| `nodePort` | yes | `NodePort` | off |
+| `clusterIP` | yes | `ClusterIP` | off |
+| `hostPort` | no | — | on |
+
+Anything else fails the render.
+
 ```yaml
 # Bare-metal k3s — runs on every node, binds ports directly on the host network
 workloadType: DaemonSet
+service:
+  exposure: hostPort
 hostPorts:
-  enabled: true
   http: 80
   https: 443
   http3: true     # also bind 443/UDP, required for real HTTP/3
@@ -194,18 +211,22 @@ hostPorts:
 # Cloud / MetalLB — fixed replica Deployment behind a LoadBalancer Service
 workloadType: Deployment
 replicaCount: 2
-hostPorts:
-  enabled: false   # disable to avoid conflicts with the LB
 service:
-  enabled: true
-  type: LoadBalancer
+  exposure: loadBalancer        # host ports are turned off for you
   loadBalancerIP: ""            # request a specific IP from your LB provider
   externalTrafficPolicy: Local  # preserves real client IP, recommended
   annotations: {}
   # MetalLB:    metallb.universe.tf/address-pool: production
   # AWS NLB:    service.beta.kubernetes.io/aws-load-balancer-type: nlb
   # GCE LB:     cloud.google.com/load-balancer-type: Internal
+
+# In-cluster only — no LB, no host ports
+service:
+  exposure: clusterIP
 ```
+
+The legacy keys still work exactly as before when `exposure` is empty, so
+existing values files do not change behaviour.
 
 L4 ports declared in `l4.hostPorts` are automatically added to the LoadBalancer Service — no duplication needed.
 

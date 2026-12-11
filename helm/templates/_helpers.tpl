@@ -500,3 +500,60 @@ Generate the Caddyfile content
 # ── Site routes (managed via ConfigMap caddy-routes) ───────────────────────────
 import /etc/caddy/routes/*.caddy
 {{- end }}
+
+{{/*
+Exposure selector — one value that decides both the Service type and whether the
+pods bind host ports, mirroring caddy-gateway's service.exposure so both charts
+describe exposure the same way.
+
+  ""            legacy: service.enabled + service.type + hostPorts.enabled decide
+  loadBalancer  Service type LoadBalancer, host ports off
+  nodePort      Service type NodePort, host ports off
+  clusterIP     Service type ClusterIP, host ports off
+  hostPort      no Service, host ports on
+
+Colour the two values independently and it gets contradictory: an LB Service
+plus host ports makes the pods claim the node's 80/443 while the Service sends
+traffic to a NodePort nobody uses.
+*/}}
+{{- define "caddy.exposure" -}}
+{{- $e := .Values.service.exposure | default "" -}}
+{{- if and $e (not (has $e (list "loadBalancer" "nodePort" "clusterIP" "hostPort"))) -}}
+{{- fail (printf "service.exposure=%q is not supported (loadBalancer | nodePort | clusterIP | hostPort, empty keeps service.enabled/service.type/hostPorts.enabled)" $e) -}}
+{{- end -}}
+{{- $e -}}
+{{- end -}}
+
+{{/* "true"/"false" — whether the chart renders a Service. */}}
+{{- define "caddy.serviceEnabled" -}}
+{{- $e := include "caddy.exposure" . -}}
+{{- if $e -}}
+{{- if eq $e "hostPort" -}}false{{- else -}}true{{- end -}}
+{{- else -}}
+{{- if .Values.service.enabled -}}true{{- else -}}false{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/* The Service type actually rendered. */}}
+{{- define "caddy.serviceType" -}}
+{{- $e := include "caddy.exposure" . -}}
+{{- if eq $e "loadBalancer" -}}
+LoadBalancer
+{{- else if eq $e "nodePort" -}}
+NodePort
+{{- else if eq $e "clusterIP" -}}
+ClusterIP
+{{- else -}}
+{{ .Values.service.type }}
+{{- end -}}
+{{- end -}}
+
+{{/* "true"/"false" — whether the pods bind host ports. */}}
+{{- define "caddy.hostPortsEnabled" -}}
+{{- $e := include "caddy.exposure" . -}}
+{{- if $e -}}
+{{- if eq $e "hostPort" -}}true{{- else -}}false{{- end -}}
+{{- else -}}
+{{- if .Values.hostPorts.enabled -}}true{{- else -}}false{{- end -}}
+{{- end -}}
+{{- end -}}

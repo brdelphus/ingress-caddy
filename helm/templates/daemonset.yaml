@@ -1,6 +1,6 @@
 {{- $isDaemonSet := ne .Values.workloadType "Deployment" -}}
-{{- if and (not $isDaemonSet) (not .Values.service.enabled) (not .Values.hostPorts.enabled) }}
-{{- fail "workloadType=Deployment with hostPorts.enabled=false and service.enabled=false leaves the controller with no reachable entry point" }}
+{{- if and (not $isDaemonSet) (eq (include "caddy.serviceEnabled" .) "false") (eq (include "caddy.hostPortsEnabled" .) "false") }}
+{{- fail "workloadType=Deployment with no Service and no host ports leaves the controller with no reachable entry point (set service.exposure, or service.enabled/hostPorts.enabled)" }}
 {{- end -}}
 apiVersion: apps/v1
 kind: {{ if $isDaemonSet }}DaemonSet{{ else }}Deployment{{ end }}
@@ -98,20 +98,20 @@ spec:
         ports:
         - name: http
           containerPort: 80
-          {{- if .Values.hostPorts.enabled }}
+          {{- if eq (include "caddy.hostPortsEnabled" $) "true" }}
           hostPort: {{ .Values.hostPorts.http }}
           {{- end }}
           protocol: TCP
         - name: https
           containerPort: 443
-          {{- if .Values.hostPorts.enabled }}
+          {{- if eq (include "caddy.hostPortsEnabled" $) "true" }}
           hostPort: {{ .Values.hostPorts.https }}
           {{- end }}
           protocol: TCP
         {{- if .Values.hostPorts.http3 }}
         - name: https-udp
           containerPort: {{ .Values.hostPorts.http3Port }}
-          {{- if .Values.hostPorts.enabled }}
+          {{- if eq (include "caddy.hostPortsEnabled" $) "true" }}
           hostPort: {{ .Values.hostPorts.http3Port }}
           {{- end }}
           protocol: UDP
@@ -123,7 +123,7 @@ spec:
         {{- range .Values.l4.hostPorts }}
         - name: l4-{{ .port }}-{{ .protocol | lower }}
           containerPort: {{ .port }}
-          {{- if $.Values.hostPorts.enabled }}
+          {{- if eq (include "caddy.hostPortsEnabled" $) "true" }}
           hostPort: {{ .port }}
           {{- end }}
           protocol: {{ .protocol | upper }}

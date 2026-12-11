@@ -448,6 +448,17 @@ admin:
 # need to declare them once.
 
 service:
+  # Exposure selector — one value instead of colouring service.enabled,
+  # service.type and hostPorts.enabled independently, where contradicting them
+  # (an LB Service plus host ports) silently steals the node's 80/443.
+  #
+  #   ""            keep the legacy behaviour below (enabled + type + hostPorts)
+  #   loadBalancer  Service type LoadBalancer, host ports off
+  #   nodePort      Service type NodePort, host ports off
+  #   clusterIP     Service type ClusterIP, host ports off (in-cluster only)
+  #   hostPort      no Service, host ports on (bare-metal k3s)
+  exposure: ""
+
   enabled: false
   type: LoadBalancer
   # Request a specific IP from your LB provider (MetalLB pool IP, Elastic IP, etc.)

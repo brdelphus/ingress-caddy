@@ -1,4 +1,4 @@
-{{- if .Values.service.enabled }}
+{{- if eq (include "caddy.serviceEnabled" .) "true" }}
 apiVersion: v1
 kind: Service
 metadata:
@@ -14,13 +14,13 @@ metadata:
     {{- toYaml . | nindent 4 }}
   {{- end }}
 spec:
-  type: {{ .Values.service.type }}
+  type: {{ include "caddy.serviceType" . }}
   {{- if .Values.service.loadBalancerIP }}
   loadBalancerIP: {{ .Values.service.loadBalancerIP }}
   {{- end }}
   {{- /* Only valid on externally reachable Services; the API server rejects it
          on ClusterIP. */}}
-  {{- if has .Values.service.type (list "LoadBalancer" "NodePort") }}
+  {{- if has (include "caddy.serviceType" .) (list "LoadBalancer" "NodePort") }}
   externalTrafficPolicy: {{ .Values.service.externalTrafficPolicy }}
   {{- end }}
   {{- if .Values.service.ipDualStack.enabled }}
