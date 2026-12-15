@@ -1,3 +1,14 @@
+## [1.0.39] - 2026-12-15
+
+### Fixed
+
+- `caddy.ingress/response-headers` deletions now land. The header handler was
+  programmed without `deferred`, so Caddy applied the `delete` ops to
+  `w.Header()` before running the next handler — i.e. before `reverse_proxy`
+  copied the upstream headers — and `-X-Foo` never removed anything the backend
+  sent. The security headers handler had the same shape and is deferred too
+  (module `ebd1e59`).
+
 ## [1.0.38] - 2026-12-09
 
 ### Changed
