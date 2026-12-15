@@ -1,3 +1,12 @@
+## [1.0.40] - 2026-12-15
+
+### Changed
+
+- Module pin `caddy-k8s@46c94f5`: go 1.26.12 and refreshed dependencies
+  (golang.org/x/net 0.65.0, go.opentelemetry.io 1.48.0, klauspost/compress
+  1.21.0, grpc 1.86.0). The previous pin built a binary with a Go 1.26.2
+  standard library and an x/net that govulncheck flags; four go-jose/v3
+  entries remain because no fixed release exists upstream.
 ## [1.0.39] - 2026-12-15
 
 ### Fixed
