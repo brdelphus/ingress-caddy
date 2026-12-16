@@ -16,7 +16,7 @@ ENV CGO_ENABLED=0
 
 RUN set -eux; \
     xcaddy build \
-    --with github.com/corazawaf/coraza-caddy/v2@v2.6.2 \
+    --with github.com/corazawaf/coraza-caddy/v2@v2.7.0 \
     --with github.com/mholt/caddy-l4@v0.1.3 \
     --with github.com/mholt/caddy-ratelimit@v0.1.0 \
     --with github.com/caddyserver/cache-handler@v0.17.0 \

@@ -1,3 +1,13 @@
+## [1.0.41] - 2026-12-16
+
+### Changed
+
+- `coraza-caddy` v2.6.2 -> v2.7.0 (exposes the interrupting rule in the
+  error message and the violation log, plus dependency refreshes). Keeps
+  the WAF engine in step with the caddy-gateway data plane image.
+- Data plane rebuild keeps the Go 1.27.5 toolchain and the module pin
+  `caddy-k8s@46c94f5`; the four `go-jose/v3` entries and the ten
+  `caddy-security` entries in govulncheck remain unfixed upstream.
 ## [1.0.40] - 2026-12-15
 
 ### Changed
