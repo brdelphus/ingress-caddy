@@ -10,6 +10,12 @@ ARG BUILDPLATFORM
 #   --build-arg DNS_PROVIDER=github.com/simonvandermeer/caddy-technitium-dns-module
 # Leave empty (default) to use HTTP-01 or TLS-ALPN-01 challenges only.
 ARG DNS_PROVIDER=""
+# go-jose v3 is EOL upstream (no release past v3.0.5) and Caddy 2.11.9 still
+# links it in via caddypki -> smallstep/certificates v0.30.2 -> go.step.sm/crypto.
+# Upstream's v3 branch has the RSA JWK DoS backport; the other advisories
+# (CVE-2026-116585/116586) are backported in our fork, tagged v3.0.6:
+#   https://github.com/brdelphus/go-jose/releases/tag/v3.0.6
+ARG JOSE_VERSION=v3.0.6
 
 # Build a fully static binary so it runs on Chainguard (glibc) without depending on musl
 ENV CGO_ENABLED=0
@@ -26,6 +32,7 @@ RUN set -eux; \
     --with github.com/greenpau/caddy-security@v1.8.1 \
     --with github.com/brdelphus/caddy-k8s@46c94f5 \
     --with github.com/pberkel/caddy-storage-redis@v1.9.0 \
+    --replace github.com/go-jose/go-jose/v3=github.com/brdelphus/go-jose/v3@${JOSE_VERSION} \
     ${DNS_PROVIDER:+--with ${DNS_PROVIDER}}
 
 # Chainguard static: distroless Wolfi base, 0 CVEs, daily rebuilds, Sigstore-signed

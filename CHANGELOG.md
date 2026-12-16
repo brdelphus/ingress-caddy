@@ -1,3 +1,19 @@
+## [0.9.54] - 2026-12-16
+
+### Security
+
+- Image `1.0.42`: go-jose v3 is replaced by our v3 backport fork
+  (`github.com/brdelphus/go-jose/v3@v3.0.6`), which closes CVE-2026-116585,
+  CVE-2026-116586 and CVE-2026-116587 (GO-2026-6810/6811/6812). Caddy 2.11.9
+  links go-jose v3 in through `caddypki -> smallstep/certificates v0.30.2 ->
+  go.step.sm/crypto`; upstream only fixed these on the v4 line, and its `v3`
+  branch carries just the RSA JWK DoS backport. The fork is upstream `v3` head
+  plus the missing three backports (JSON nesting depth, CBC-HMAC empty
+  ciphertext, nil verification keys), tagged `v3.0.6`.
+- `Build and Push Caddy Image` runs Trivy on the merged image and uploads the
+  SARIF to the Security tab (new `scan` job). Until now the ingress image was
+  never scanned in CI — the gateway repo had it, this one did not.
+
 ## [0.9.53] - 2026-12-16
 
 ### Documentation
