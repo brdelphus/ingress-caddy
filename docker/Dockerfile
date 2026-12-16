@@ -1,4 +1,4 @@
-FROM caddy:2.11.9-builder AS builder
+FROM mirror.gcr.io/library/caddy:2.11.9-builder AS builder
 
 ARG TARGETPLATFORM
 ARG BUILDPLATFORM
