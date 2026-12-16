@@ -1,3 +1,10 @@
+## [0.9.52] - 2026-12-16
+
+### Fixed
+
+- Painel "Erros 5xx" do dashboard agora devolve 0 em vez de "no data" quando
+  não há 5xx (a série simplesmente não existe nesse caso).
+
 ## [0.9.51] - 2026-12-16
 
 ### Added

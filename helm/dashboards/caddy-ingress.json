@@ -213,7 +213,7 @@
     {
       "id": 4,
       "type": "stat",
-      "title": "Erros 5xx / 4xx (req/s)",
+      "title": "Erros 5xx (req/s)",
       "description": "Requisições com resposta 5xx por segundo.",
       "datasource": {
         "type": "prometheus",
@@ -232,7 +232,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(rate(caddy_http_request_duration_seconds_count{job=\"caddy-metrics\",host=~\"$host\",code=~\"5..\"}[$__rate_interval]))",
+          "expr": "sum(rate(caddy_http_request_duration_seconds_count{job=\"caddy-metrics\",host=~\"$host\",code=~\"5..\"}[$__rate_interval])) or vector(0)",
           "instant": true,
           "range": false
         }
