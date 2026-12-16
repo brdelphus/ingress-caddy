@@ -3,6 +3,37 @@ entries:
   caddy:
   - apiVersion: v2
     appVersion: 1.0.41
+    created: "2026-12-16T14:20:06.063709382Z"
+    dependencies:
+    - condition: redis.enabled
+      name: redis
+      repository: https://charts.bitnami.com/bitnami
+      version: 25.3.9
+    description: Caddy ingress with WAF, TCP/UDP, CertMagic ACME (HTTP/TLS-ALPN/DNS/On-Demand),
+      cert-manager CSI, CrowdSec, GeoIP, authentication/SSO, rate limiting and caching
+    digest: 142fafa295a07f14c5527fd0fa4f9c564d51aa148fcc33d805b196bb713f8fe3
+    icon: https://caddyserver.com/resources/images/caddy-circle-lock.svg
+    keywords:
+    - caddy
+    - ingress
+    - waf
+    - coraza
+    - l4
+    - crowdsec
+    - authentication
+    - sso
+    - oauth2
+    - oidc
+    - on-demand-tls
+    - acme
+    - eab
+    name: caddy
+    type: application
+    urls:
+    - https://github.com/brdelphus/ingress-caddy/releases/download/caddy-0.9.51/caddy-0.9.51.tgz
+    version: 0.9.51
+  - apiVersion: v2
+    appVersion: 1.0.41
     created: "2026-12-16T13:04:23.156018525Z"
     dependencies:
     - condition: redis.enabled
@@ -1746,4 +1777,4 @@ entries:
     urls:
     - https://github.com/brdelphus/caddy-custom/releases/download/caddy-0.1.0/caddy-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-16T13:04:23.156186525Z"
+generated: "2026-12-16T14:20:06.063911904Z"
