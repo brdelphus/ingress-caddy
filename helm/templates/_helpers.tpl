@@ -293,6 +293,15 @@ Generate the Caddyfile content
   }
   {{- end }}
 
+  {{- if and .Values.metrics.enabled .Values.metrics.perHost }}
+  metrics {
+    per_host
+    {{- if .Values.metrics.observeCatchallHosts }}
+    observe_catchall_hosts
+    {{- end }}
+  }
+  {{- end }}
+
   servers {
     {{- if .Values.realIP.enabled }}
     trusted_proxies static {{ join " " .Values.realIP.trustedProxies }}

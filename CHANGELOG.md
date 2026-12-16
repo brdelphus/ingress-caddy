@@ -1,3 +1,19 @@
+## [0.9.51] - 2026-12-16
+
+### Added
+
+- `metrics.perHost` (default `true`) and `metrics.observeCatchallHosts`
+  (default `false`) render the global `metrics { per_host }` block, so the HTTP
+  metrics carry a `host` label. Without it `caddy_http_requests_total` only has
+  `handler` and `server` and no dashboard can break down by site. Caddy bounds
+  the cardinality by itself: only configured hosts get a series.
+- Grafana dashboard `dashboards/caddy-ingress.json` (traffic, latency, status
+  codes, bytes, upstream health, runtime, admin API) shipped as a ConfigMap
+  when `grafanaDashboards.enabled` is true — labelled `grafana_dashboard=1`,
+  which the kube-prometheus-stack sidecar picks up cluster-wide
+  (`NAMESPACE=ALL`). `grafanaDashboards.namespace` and `.folderAnnotation` move
+  it to the monitoring namespace and a folder if wanted.
+
 ## [1.0.41] - 2026-12-16
 
 ### Changed

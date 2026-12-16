@@ -387,11 +387,27 @@ metrics:
   enabled: true
   port: 2019                    # Caddy admin API also serves /metrics here
 
+  # Label HTTP metrics with the request host name. Caddy aggregates hosts that
+  # are not configured as sites under the "_other" label, so the cardinality
+  # stays bounded; nothing extra is recorded for arbitrary Host headers unless
+  # observeCatchallHosts is also enabled.
+  perHost: true
+  observeCatchallHosts: false
+
   serviceMonitor:               # Prometheus Operator ServiceMonitor
     enabled: false
     namespace: monitoring
     interval: 30s
     labels: {}
+
+# Grafana dashboard (helm/dashboards/caddy-ingress.json) shipped as a ConfigMap.
+# Works with the grafana-operator / kube-prometheus-stack sidecar, which loads
+# any ConfigMap carrying the grafana_dashboard=1 label.
+grafanaDashboards:
+  enabled: false
+  namespace: ""                 # defaults to the release namespace
+  folderAnnotation: ""          # e.g. "Caddy" — sets grafana_folder on the CM
+  labels: {}                    # e.g. { grafana_dashboard: "1" } is added already
 
 tracing:
   enabled: false
