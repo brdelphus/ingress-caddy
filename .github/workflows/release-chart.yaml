@@ -36,10 +36,12 @@ jobs:
       - name: Install Helm
         uses: azure/setup-helm@v4
 
-      - name: Update chart dependencies
+      - name: Check vendored chart dependencies
         run: |
-          helm repo add bitnami https://charts.bitnami.com/bitnami
-          helm dependency update helm/
+          # redis is vendored in helm/charts: Bitnami moved it to oci://registry-1.docker.io
+          # and GitHub runners cannot pull from Docker Hub anonymously.
+          test -f helm/charts/redis-25.3.9.tgz || { echo "vendored redis chart missing"; exit 1; }
+          helm lint helm/
 
       - name: Extract release notes from CHANGELOG.md
         run: |
