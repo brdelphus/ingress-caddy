@@ -1,3 +1,14 @@
+## [0.9.53] - 2026-12-16
+
+### Documentation
+
+- README "Observability": the metrics path (admin `:2019`, headless Service,
+  ServiceMonitor) and why it never crosses the Ingress, `metrics.perHost` with
+  `observeCatchallHosts = false` for bounded cardinality, and the dashboard
+  switch. `grafanaDashboards.folderAnnotation` now states that the
+  kube-prometheus-stack sidecar (2.14.3) has no `FOLDER_ANNOTATION` configured
+  and files the dashboard under General regardless.
+
 ## [0.9.52] - 2026-12-16
 
 ### Fixed

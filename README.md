@@ -632,14 +632,26 @@ forwardAuth:
 
 ### Observability
 
+Metrics come from the Caddy admin listener (`:2019`, Service `*-metrics`), never
+from port 80/443, so they never traverse the Ingress itself. The chart ships the
+ServiceMonitor, a headless metrics Service and a Grafana dashboard.
+
 ```yaml
 metrics:
   enabled: true
   port: 2019
+  perHost: true              # label HTTP metrics with the request host
+  observeCatchallHosts: false # hosts that are not configured as sites
   serviceMonitor:
     enabled: true        # Prometheus Operator
     namespace: monitoring
     interval: 30s
+    labels:
+      release: kube-prometeus   # label your Prometheus selects on
+
+grafanaDashboards:
+  enabled: true
+  namespace: monitoring      # empty = release namespace
 
 tracing:
   enabled: true

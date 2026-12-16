@@ -406,7 +406,10 @@ metrics:
 grafanaDashboards:
   enabled: false
   namespace: ""                 # defaults to the release namespace
-  folderAnnotation: ""          # e.g. "Caddy" — sets grafana_folder on the CM
+  folderAnnotation: ""          # e.g. "Caddy" — sets grafana_folder on the CM; only
+                                # honoured when the dashboard sidecar has a matching
+                                # FOLDER_ANNOTATION (the kube-prometheus-stack sidecar
+                                # ignores it and files the dashboard under General)
   labels: {}                    # e.g. { grafana_dashboard: "1" } is added already
 
 tracing:
