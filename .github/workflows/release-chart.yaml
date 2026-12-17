@@ -50,15 +50,24 @@ jobs:
           APP_VERSION=$(grep '^appVersion:' helm/Chart.yaml | awk '{print $2}' | tr -d '"')
           CURRENT_TAG="${CHART_NAME}-${CHART_VERSION}"
 
-          # Extract the section for the current appVersion from CHANGELOG.md
-          awk "/^## \[${APP_VERSION}\]/{found=1; next} found && /^## \[/{exit} found{print}" CHANGELOG.md \
+          # CHANGELOG.md carries two numbering schemes: chart releases (## [0.9.x])
+          # and image releases (## [1.0.x]). Release notes belong to the CHART
+          # section — looking up appVersion handed chart releases the image notes
+          # (or "no entry" when the image notes were folded into the chart one).
+          # Fall back to the image section only when the chart has no entry.
+          extract_section() {
+            awk -v v="$1" 'BEGIN{h="^## \\[" v "\\]"} $0 ~ h{found=1; next} found && /^## \[/{exit} found{print}' CHANGELOG.md
+          }
+          NOTES=$(extract_section "${CHART_VERSION}")
+          [ -n "${NOTES}" ] || NOTES=$(extract_section "${APP_VERSION}")
+          printf '%s\n' "${NOTES}" \
             | sed '/^---$/d' \
             | sed '/^$/N;/^\n$/d' \
             > /tmp/release-notes.md
 
           # Fallback if version not found in changelog
           if [ ! -s /tmp/release-notes.md ]; then
-            echo "No changelog entry found for ${APP_VERSION}." > /tmp/release-notes.md
+            echo "No changelog entry found for chart ${CHART_VERSION} (appVersion ${APP_VERSION})." > /tmp/release-notes.md
           fi
 
           PREV_TAG=$(git tag -l "${CHART_NAME}-*" --sort=-v:refname | grep -v "^${CURRENT_TAG}$" | head -1)
