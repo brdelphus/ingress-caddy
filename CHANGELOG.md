@@ -1,3 +1,12 @@
+## [0.9.55] - 2026-12-28
+
+### Changed
+
+- Image `1.0.43`: `coraza-caddy` bumped from `v2.7.0` to `v2.7.1`
+  (upstream refresh of the Coraza packages to `v3.8.2`, no API or config
+  change). Validated with `grep handlers.waf` after `caddy list-modules` on
+  the built image before the roll.
+
 ## [0.9.54] - 2026-12-16
 
 ### Security
