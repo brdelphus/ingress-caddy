@@ -1,11 +1,20 @@
-## [0.9.55] - 2026-12-28
+## [0.9.56] - 2026-12-28
 
-### Changed
+### Fixed
 
-- Image `1.0.43`: `coraza-caddy` bumped from `v2.7.0` to `v2.7.1`
-  (upstream refresh of the Coraza packages to `v3.8.2`, no API or config
-  change). Validated with `grep handlers.waf` after `caddy list-modules` on
-  the built image before the roll.
+- Chart `0.9.55` pointed at image `1.0.43`, which never shipped: bumping
+  `coraza-caddy` to `v2.7.1` (Coraza `v3.8.2`) breaks the xcaddy build in this
+  plugin set. Coraza `v3.8.2` calls `(*jsonschema.Schema).GetUnresolvedReferenceURIs`,
+  which exists in `github.com/kaptinlin/jsonschema` up to `v0.4.x`, but another
+  plugin in the build raises that module to `v0.7.7` through MVS
+  (`go: upgraded github.com/kaptinlin/jsonschema v0.4.6 => v0.7.7`), so the
+  standard operator fails to compile:
+  `internal/operators/validate_schema.go:175:27: schema.GetUnresolvedReferenceURIs
+  undefined (type *jsonschema.Schema has no field or method ...)`. Pin stays on
+  `coraza-caddy v2.7.0` (Coraza `v3.8.1`, which does not use that API) and the
+  image stays `1.0.42`. Revisit once upstreams publishes a Coraza release that
+  works with a newer `kaptinlin/jsonschema`, or when the module that pulls
+  `v0.7.7` is identified and a `--replace` can be proven safe.
 
 ## [0.9.54] - 2026-12-16
 
