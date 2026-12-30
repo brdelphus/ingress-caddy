@@ -1,0 +1,2198 @@
+{
+ "annotations": {
+  "list": [
+   {
+    "builtIn": 1,
+    "datasource": {
+     "type": "grafana",
+     "uid": "-- Grafana --"
+    },
+    "enable": true,
+    "hide": true,
+    "iconColor": "rgba(0, 211, 255, 1)",
+    "name": "Annotations & Alerts",
+    "type": "dashboard"
+   }
+  ]
+ },
+ "description": "Caddy ingress metrics (requests per server, codes, latency/Apdex, hosts, upstreams, L4 connections, runtime) plus the Coraza WAF, which has no Prometheus metrics: WAF panels read the caddy access/waf logs from Loki (logger=http.handlers.waf, msg='WAF rule violation detected' and the 'Coraza: Warning. ... [id \"NNNN\"]' CRS lines). Set the Loki datasource and the namespace where the caddy pods log (loki_namespace).",
+ "editable": true,
+ "graphTooltip": 1,
+ "panels": [
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   },
+   "id": 1,
+   "panels": [],
+   "title": "Visão geral",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Pods do DaemonSet do caddy respondendo ao scrape (esperado 4).",
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 3,
+    "x": 0,
+    "y": 1
+   },
+   "id": 2,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum(up{job=\"caddy-metrics\"})",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Ingress pods (up)",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Taxa de requisições HTTP servidas pelo ingress.",
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "reqps"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 3,
+    "x": 3,
+    "y": 1
+   },
+   "id": 3,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum(rate(caddy_http_requests_total{job=\"caddy-metrics\",host=~\"$host\"}[$__rate_interval]))",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Requisições/s",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "p95 da duração da requisição (todas as rotas do host selecionado).",
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 3,
+    "x": 6,
+    "y": 1
+   },
+   "id": 4,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(caddy_http_request_duration_seconds_bucket{job=\"caddy-metrics\",host=~\"$host\"}[$__rate_interval])))",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Latência p95",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "(satisfeitas <=250ms + toleradas<=1s/2) / total. Equivalente ao painel do dashboard do Traefik.",
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "red",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 0.7
+       },
+       {
+        "color": "yellow",
+        "value": 0.85
+       },
+       {
+        "color": "green",
+        "value": 0.94
+       }
+      ]
+     },
+     "decimals": 2
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 3,
+    "x": 9,
+    "y": 1
+   },
+   "id": 5,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "(sum(rate(caddy_http_request_duration_seconds_bucket{job=\"caddy-metrics\",host=~\"$host\",le=\"0.25\"}[$__rate_interval])) + (sum(rate(caddy_http_request_duration_seconds_bucket{job=\"caddy-metrics\",host=~\"$host\",le=\"1.0\"}[$__rate_interval])) - sum(rate(caddy_http_request_duration_seconds_bucket{job=\"caddy-metrics\",host=~\"$host\",le=\"0.25\"}[$__rate_interval])))/2) / sum(rate(caddy_http_request_duration_seconds_count{job=\"caddy-metrics\",host=~\"$host\"}[$__rate_interval]))",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Apdex (T=250ms)",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 0.05
+       }
+      ]
+     },
+     "unit": "reqps"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 3,
+    "x": 12,
+    "y": 1
+   },
+   "id": 6,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum(rate(caddy_http_request_duration_seconds_count{job=\"caddy-metrics\",host=~\"$host\",code=~\"5..\"}[$__rate_interval])) or vector(0)",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Erros 5xx/s",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 1
+       }
+      ]
+     },
+     "unit": "reqps"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 3,
+    "x": 15,
+    "y": 1
+   },
+   "id": 7,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum(rate(caddy_http_request_duration_seconds_count{job=\"caddy-metrics\",host=~\"$host\",code=~\"4..\"}[$__rate_interval])) or vector(0)",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Respostas 4xx/s",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "description": "Requisições negadas pelo Coraza no período do dashboard (log estruturado do caddy: 'WAF rule violation detected').",
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 1
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 3,
+    "x": 18,
+    "y": 1
+   },
+   "id": 8,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "sum(count_over_time({namespace=\"$loki_namespace\"} | json | logger=\"http.handlers.waf\" | msg=\"WAF rule violation detected\" | hostname=~\"$host\" [$__range])) or vector(0)",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "WAF bloqueios (período)",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Upstreams marcados como unhealthy por algum pod do ingress.",
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 1
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 3,
+    "x": 21,
+    "y": 1
+   },
+   "id": 9,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "count(caddy_reverse_proxy_upstreams_healthy{job=\"caddy-metrics\"} == 0) or vector(0)",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Upstreams unhealthy",
+   "type": "stat"
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 6
+   },
+   "id": 10,
+   "panels": [],
+   "title": "Tráfego — equivalente a Entrypoints / Services do Traefik",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Equivalente a 'Requests per Entrypoint': srv0 é a porta 443 (TLS), srv1 a 80.",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "unit": "reqps"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 12,
+    "x": 0,
+    "y": 7
+   },
+   "id": 11,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true,
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (server) (rate(caddy_http_requests_total{job=\"caddy-metrics\"}[$__rate_interval]))",
+     "legendFormat": "{{server}}",
+     "refId": "A",
+     "range": true,
+     "instant": false
+    }
+   ],
+   "title": "Requisições por servidor (srv0=HTTPS, srv1=HTTP)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Equivalente ao 'Http Code' do Traefik. O label code só existe no histograma de duração.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 12,
+    "x": 12,
+    "y": 7
+   },
+   "id": 12,
+   "options": {
+    "displayLabels": [
+     "percent"
+    ],
+    "pieType": "donut",
+    "showLegend": true,
+    "legend": {
+     "displayMode": "list",
+     "placement": "right",
+     "showLegend": true
+    },
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "tooltip": {
+     "mode": "single",
+     "sort": "none"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (code) (rate(caddy_http_request_duration_seconds_count{job=\"caddy-metrics\",host=~\"$host\"}[$__rate_interval]))",
+     "instant": true,
+     "range": false,
+     "legendFormat": "{{code}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Respostas por código HTTP",
+   "type": "piechart"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "unit": "reqps"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 12,
+    "x": 0,
+    "y": 14
+   },
+   "id": 13,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true,
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (host) (rate(caddy_http_requests_total{job=\"caddy-metrics\"}[$__rate_interval]))",
+     "legendFormat": "{{host}}",
+     "refId": "A",
+     "range": true,
+     "instant": false
+    }
+   ],
+   "title": "Requisições por host",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "reqps"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 12,
+    "x": 12,
+    "y": 14
+   },
+   "id": 14,
+   "options": {
+    "displayMode": "gradient",
+    "orientation": "horizontal",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "showUnfilled": true,
+    "valueMode": "color"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "topk(10, sum by (host) (rate(caddy_http_requests_total{job=\"caddy-metrics\"}[$__rate_interval])))",
+     "instant": true,
+     "range": false,
+     "legendFormat": "{{host}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Top hosts por requisições (agora)",
+   "type": "bargauge"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "unit": "Bps"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 12,
+    "x": 0,
+    "y": 21
+   },
+   "id": 15,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true,
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (host) (rate(caddy_http_response_size_bytes_sum{job=\"caddy-metrics\"}[$__rate_interval]))",
+     "legendFormat": "resp {{host}}",
+     "refId": "A",
+     "range": true,
+     "instant": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (host) (rate(caddy_http_request_size_bytes_sum{job=\"caddy-metrics\"}[$__rate_interval]))",
+     "legendFormat": "req {{host}}",
+     "refId": "B",
+     "range": true,
+     "instant": false
+    }
+   ],
+   "title": "Bytes por segundo (requisição / resposta)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Requisições abertas neste instante (in-flight).",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     },
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 12,
+    "x": 12,
+    "y": 21
+   },
+   "id": 16,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true,
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (host) (caddy_http_requests_in_flight{job=\"caddy-metrics\"})",
+     "legendFormat": "{{host}}",
+     "refId": "A",
+     "range": true,
+     "instant": false
+    }
+   ],
+   "title": "Requisições em voo por host",
+   "type": "timeseries"
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 28
+   },
+   "id": 17,
+   "panels": [],
+   "title": "Latência e serviços (equivalente a Most requested / Top slow services)",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 12,
+    "x": 0,
+    "y": 29
+   },
+   "id": 18,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true,
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "histogram_quantile(0.50, sum by (le) (rate(caddy_http_request_duration_seconds_bucket{job=\"caddy-metrics\",host=~\"$host\"}[$__rate_interval])))",
+     "legendFormat": "p50",
+     "refId": "A",
+     "range": true,
+     "instant": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "histogram_quantile(0.90, sum by (le) (rate(caddy_http_request_duration_seconds_bucket{job=\"caddy-metrics\",host=~\"$host\"}[$__rate_interval])))",
+     "legendFormat": "p90",
+     "refId": "B",
+     "range": true,
+     "instant": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(caddy_http_request_duration_seconds_bucket{job=\"caddy-metrics\",host=~\"$host\"}[$__rate_interval])))",
+     "legendFormat": "p95",
+     "refId": "C",
+     "range": true,
+     "instant": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "histogram_quantile(0.99, sum by (le) (rate(caddy_http_request_duration_seconds_bucket{job=\"caddy-metrics\",host=~\"$host\"}[$__rate_interval])))",
+     "legendFormat": "p99",
+     "refId": "D",
+     "range": true,
+     "instant": false
+    }
+   ],
+   "title": "Latência p50 / p90 / p95 / p99",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 12,
+    "x": 12,
+    "y": 29
+   },
+   "id": 19,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true,
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "histogram_quantile(0.95, sum by (le, host) (rate(caddy_http_request_duration_seconds_bucket{job=\"caddy-metrics\"}[$__rate_interval])))",
+     "legendFormat": "{{host}}",
+     "refId": "A",
+     "range": true,
+     "instant": false
+    }
+   ],
+   "title": "p95 por host",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Equivalente ao 'Top slow services': média da duração por host nas últimas amostras.",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "displayMode": "auto"
+     },
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 36
+   },
+   "id": 20,
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "desc": true,
+      "displayName": "Value"
+     }
+    ]
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "topk(10, sum by (host) (rate(caddy_http_request_duration_seconds_sum{job=\"caddy-metrics\"}[$__rate_interval])) / sum by (host) (rate(caddy_http_request_duration_seconds_count{job=\"caddy-metrics\"}[$__rate_interval])))",
+     "legendFormat": "{{host}}",
+     "refId": "A",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "title": "Serviços mais lentos (duração média, 5m)",
+   "type": "table"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Equivalente ao 'Most requested services' — aqui por host e código HTTP.",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "displayMode": "auto"
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 36
+   },
+   "id": 21,
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "desc": true,
+      "displayName": "Value"
+     }
+    ]
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "topk(10, sum by (host, code) (rate(caddy_http_request_duration_seconds_count{job=\"caddy-metrics\"}[$__rate_interval])))",
+     "legendFormat": "{{host}} {{code}}",
+     "refId": "A",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "title": "Serviços mais requisitados (5m)",
+   "type": "table"
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 44
+   },
+   "id": 22,
+   "panels": [],
+   "title": "Upstreams, DNS 53 (L4) e runtime",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "1 = healthy. Min entre os 4 pods (se um pod acha o upstream doente, aparece 0).",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "displayMode": "auto"
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 45
+   },
+   "id": 23,
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "min by (upstream) (caddy_reverse_proxy_upstreams_healthy{job=\"caddy-metrics\"})",
+     "legendFormat": "{{upstream}}",
+     "refId": "A",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "title": "Saúde dos upstreams (por upstream)",
+   "type": "table"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     },
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 12,
+    "y": 45
+   },
+   "id": 24,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true,
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "up{job=\"caddy-metrics\"}",
+     "legendFormat": "{{pod}}",
+     "refId": "A",
+     "range": true,
+     "instant": false
+    }
+   ],
+   "title": "Alvos raspados (up) por pod",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Conexões TCP / fluxos UDP proxeados pelo bloco l4 (DNS do Technitium na 53).",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "unit": "ops"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 18,
+    "y": 45
+   },
+   "id": 25,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true,
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (upstream) (rate(caddy_layer4_proxy_connections_total{job=\"caddy-metrics\"}[$__rate_interval]))",
+     "legendFormat": "{{upstream}}",
+     "refId": "A",
+     "range": true,
+     "instant": false
+    }
+   ],
+   "title": "Conexões L4/s por upstream (DNS 53)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "unit": "percentunit"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 8,
+    "x": 0,
+    "y": 53
+   },
+   "id": 26,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true,
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (pod) (rate(process_cpu_seconds_total{job=\"caddy-metrics\"}[1m]))",
+     "legendFormat": "{{pod}}",
+     "refId": "A",
+     "range": true,
+     "instant": false
+    }
+   ],
+   "title": "CPU por pod (rate 1m)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "unit": "bytes"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 8,
+    "x": 8,
+    "y": 53
+   },
+   "id": 27,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true,
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (pod) (process_resident_memory_bytes{job=\"caddy-metrics\"})",
+     "legendFormat": "{{pod}}",
+     "refId": "A",
+     "range": true,
+     "instant": false
+    }
+   ],
+   "title": "Memória residente por pod",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     },
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 7,
+    "w": 8,
+    "x": 16,
+    "y": 53
+   },
+   "id": 28,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true,
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "min(caddy_config_last_reload_successful{job=\"caddy-metrics\"})",
+     "legendFormat": "último reload ok",
+     "refId": "A",
+     "range": true,
+     "instant": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum(rate(caddy_admin_http_request_errors_total{job=\"caddy-metrics\"}[$__rate_interval]))",
+     "legendFormat": "erros admin/s",
+     "refId": "B",
+     "range": true,
+     "instant": false
+    }
+   ],
+   "title": "Recarregamentos de config (sucesso) e erros do admin API",
+   "type": "timeseries"
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 60
+   },
+   "id": 29,
+   "panels": [],
+   "title": "WAF (Coraza + OWASP CRS) — logs do caddy no Loki",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 4,
+    "x": 0,
+    "y": 61
+   },
+   "id": 30,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "sum(count_over_time({namespace=\"$loki_namespace\"} | json | logger=\"http.handlers.waf\" | msg=\"WAF rule violation detected\" | hostname=~\"$host\" [$__range])) or vector(0)",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Ataques bloqueados (período)",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 4,
+    "x": 4,
+    "y": 61
+   },
+   "id": 31,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "sum(count_over_time({namespace=\"$loki_namespace\"} | json | logger=\"http.handlers.waf\" | msg=\"WAF rule violation detected\" | hostname=~\"$host\" [5m])) or vector(0)",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Bloqueios agora (5m)",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "description": "Quantas regras diferentes do CRS dispararam no período (linhas 'Coraza: Warning').",
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 4,
+    "x": 8,
+    "y": 61
+   },
+   "id": 32,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "count(count by (rule_id) (count_over_time({namespace=\"$loki_namespace\"} | json | logger=\"http.handlers.waf\" | msg=~\"Coraza: Warning.*\" | hostname=~\"$host\" | line_format \"{{.msg}}\" | regexp \"Coraza: Warning\\\\. (?P<rule_msg>[^\\\\[]+)\\\\[file \\\"[^\\\"]*\\\"\\\\] \\\\[line \\\"[0-9]+\\\"\\\\] \\\\[id \\\"(?P<rule_id>[0-9]+)\\\"\\\\]\" [$__range]))) or vector(0)",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Regras CRS distintas (período)",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 12,
+    "x": 12,
+    "y": 61
+   },
+   "id": 33,
+   "options": {
+    "displayLabels": [
+     "percent"
+    ],
+    "pieType": "donut",
+    "showLegend": true,
+    "legend": {
+     "displayMode": "list",
+     "placement": "right",
+     "showLegend": true
+    },
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "tooltip": {
+     "mode": "single",
+     "sort": "none"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "sum by (hostname) (count_over_time({namespace=\"$loki_namespace\"} | json | logger=\"http.handlers.waf\" | msg=\"WAF rule violation detected\" | hostname=~\"$host\" [$__range]))",
+     "instant": true,
+     "range": false,
+     "legendFormat": "{{hostname}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Bloqueios por host",
+   "type": "piechart"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "description": "Cada ponto = requisições negadas (949110) por intervalo, por host.",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     },
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 66
+   },
+   "id": 34,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true,
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "sum by (hostname) (count_over_time({namespace=\"$loki_namespace\"} | json | logger=\"http.handlers.waf\" | msg=\"WAF rule violation detected\" | hostname=~\"$host\" [$__auto]))",
+     "legendFormat": "{{hostname}}",
+     "refId": "A",
+     "range": true,
+     "instant": false
+    }
+   ],
+   "title": "Bloqueios do WAF ao longo do tempo (por host)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "403 inclui bloqueios do WAF e negativas de allowlist/basic auth; 401 é basic auth sem credencial.",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "unit": "reqps"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 66
+   },
+   "id": 35,
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true,
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (host) (rate(caddy_http_request_duration_seconds_count{job=\"caddy-metrics\",host=~\"$host\",code=~\"401|403\"}[$__rate_interval]))",
+     "legendFormat": "{{host}}",
+     "refId": "A",
+     "range": true,
+     "instant": false
+    }
+   ],
+   "title": "Respostas 401/403 do ingress por host (Prometheus)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "description": "IDs e mensagens do OWASP CRS extraídos das linhas 'Coraza: Warning' (log do http.handlers.waf).",
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 74
+   },
+   "id": 36,
+   "options": {
+    "displayMode": "gradient",
+    "orientation": "horizontal",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "showUnfilled": true,
+    "valueMode": "color"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "topk(12, sum by (rule_id, rule_msg) (count_over_time({namespace=\"$loki_namespace\"} | json | logger=\"http.handlers.waf\" | msg=~\"Coraza: Warning.*\" | hostname=~\"$host\" | line_format \"{{.msg}}\" | regexp \"Coraza: Warning\\\\. (?P<rule_msg>[^\\\\[]+)\\\\[file \\\"[^\\\"]*\\\"\\\\] \\\\[line \\\"[0-9]+\\\"\\\\] \\\\[id \\\"(?P<rule_id>[0-9]+)\\\"\\\\]\" [$__range])))",
+     "instant": true,
+     "range": false,
+     "legendFormat": "{{rule_id}} · {{rule_msg}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Top regras CRS acionadas (período)",
+   "type": "bargauge"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "displayMode": "auto"
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 6,
+    "x": 12,
+    "y": 74
+   },
+   "id": 37,
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "desc": true,
+      "displayName": "Value"
+     }
+    ]
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "topk(15, sum by (client_ip) (count_over_time({namespace=\"$loki_namespace\"} | json | logger=\"http.handlers.waf\" | msg=\"WAF rule violation detected\" | hostname=~\"$host\" [$__range])))",
+     "legendFormat": "{{client_ip}}",
+     "refId": "A",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "title": "Top IPs bloqueados (período)",
+   "type": "table"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "displayMode": "auto"
+     }
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 6,
+    "x": 18,
+    "y": 74
+   },
+   "id": 38,
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "desc": true,
+      "displayName": "Value"
+     }
+    ]
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "topk(15, sum by (uri) (count_over_time({namespace=\"$loki_namespace\"} | json | logger=\"http.handlers.waf\" | msg=\"WAF rule violation detected\" | hostname=~\"$host\" [$__range])))",
+     "legendFormat": "{{uri}}",
+     "refId": "A",
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "title": "Top URIs atacadas (período)",
+   "type": "table"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "description": "",
+   "gridPos": {
+    "h": 10,
+    "w": 24,
+    "x": 0,
+    "y": 83
+   },
+   "id": 39,
+   "options": {
+    "dedupStrategy": "none",
+    "enableLogDetails": true,
+    "prettifyLogMessage": false,
+    "showCommonLabels": false,
+    "showLabels": false,
+    "showTime": true,
+    "sortOrder": "Descending",
+    "wrapLogMessage": true
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "{namespace=\"$loki_namespace\"} | json | logger=\"http.handlers.waf\" | msg=\"WAF rule violation detected\" | json | logger=\"http.handlers.waf\" | msg=\"WAF rule violation detected\" | line_format \"{.hostname} {.client_ip} {.uri} (rule {.rule_id} {.action} id={.unique_id})\"",
+     "refId": "A"
+    }
+   ],
+   "title": "Eventos de bloqueio do WAF (hostname, uri, client_ip, rule_id, unique_id)",
+   "type": "logs"
+  },
+  {
+   "datasource": {
+    "type": "loki",
+    "uid": "${loki}"
+   },
+   "description": "Uma linha por regra acionada, antes da avaliação de anomalia (949110) que bloqueia.",
+   "gridPos": {
+    "h": 10,
+    "w": 24,
+    "x": 0,
+    "y": 93
+   },
+   "id": 40,
+   "options": {
+    "dedupStrategy": "none",
+    "enableLogDetails": true,
+    "prettifyLogMessage": false,
+    "showCommonLabels": false,
+    "showLabels": false,
+    "showTime": true,
+    "sortOrder": "Descending",
+    "wrapLogMessage": true
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${loki}"
+     },
+     "expr": "{namespace=\"$loki_namespace\"} | json | logger=\"http.handlers.waf\" | msg=~\"Coraza: Warning.*\" | hostname=~\"$host\" | line_format \"{{.msg}}\" | regexp \"Coraza: Warning\\\\. (?P<rule_msg>[^\\\\[]+)\\\\[file \\\"[^\\\"]*\\\"\\\\] \\\\[line \\\"[0-9]+\\\"\\\\] \\\\[id \\\"(?P<rule_id>[0-9]+)\\\"\\\\]\"",
+     "refId": "A"
+    }
+   ],
+   "title": "Linhas 'Coraza: Warning' (regra CRS que disparou)",
+   "type": "logs"
+  }
+ ],
+ "refresh": "30s",
+ "schemaVersion": 39,
+ "tags": [
+  "caddy",
+  "ingress",
+  "waf",
+  "coraza",
+  "loki"
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "datasource",
+    "type": "datasource",
+    "query": "prometheus",
+    "label": "Datasource",
+    "current": {},
+    "hide": 0,
+    "refresh": 1,
+    "regex": "",
+    "options": []
+   },
+   {
+    "name": "loki",
+    "type": "datasource",
+    "query": "loki",
+    "label": "Loki",
+    "current": {},
+    "hide": 0,
+    "refresh": 1,
+    "regex": "",
+    "options": []
+   },
+   {
+    "name": "loki_namespace",
+    "type": "textbox",
+    "label": "Loki namespace",
+    "description": "Namespace where the caddy pods ship their logs (label namespace on the Loki streams).",
+    "query": "caddy",
+    "current": {
+     "selected": false,
+     "text": "caddy",
+     "value": "caddy"
+    },
+    "options": [
+     {
+      "selected": true,
+      "text": "caddy",
+      "value": "caddy"
+     }
+    ],
+    "hide": 0
+   },
+   {
+    "name": "host",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "label": "Host",
+    "definition": "label_values(caddy_http_requests_total{job=\"caddy-metrics\"}, host)",
+    "query": {
+     "query": "label_values(caddy_http_requests_total{job=\"caddy-metrics\"}, host)",
+     "refId": "host"
+    },
+    "includeAll": true,
+    "multi": true,
+    "allValue": ".*",
+    "current": {
+     "selected": true,
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    },
+    "refresh": 2,
+    "sort": 1,
+    "hide": 0,
+    "options": []
+   }
+  ]
+ },
+ "time": {
+  "from": "now-6h",
+  "to": "now"
+ },
+ "timezone": "browser",
+ "title": "Caddy Ingress + WAF",
+ "uid": "caddy-ingress-waf",
+ "version": 1
+}

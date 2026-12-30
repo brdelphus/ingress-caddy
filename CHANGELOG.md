@@ -1,3 +1,28 @@
+## [0.9.57] - 2026-12-30
+
+### Added
+
+- Second Grafana dashboard shipped by the chart: `Caddy Ingress + WAF`
+  (`helm/dashboards/caddy-ingress-waf.json`, uid `caddy-ingress-waf`), toggled by
+  `grafanaDashboards.waf` (default `true` when `grafanaDashboards.enabled`).
+  40 panels in five rows: overview (pods up, req/s, p95, Apdex with the real
+  buckets `le=0.25`/`le=1.0`, 5xx, 4xx, WAF blocks, unhealthy upstreams), traffic
+  per `server`/`host`/code, latency percentiles and slowest/most-requested hosts,
+  upstreams + L4 (`caddy_layer4_proxy_connections_total`) + runtime, and the
+  Coraza WAF.
+- WAF panels read Loki, not Prometheus: Coraza exposes no metrics. Blocking
+  events come from the caddy structured log
+  (`logger="http.handlers.waf"`, `msg="WAF rule violation detected"` → `hostname`,
+  `uri`, `client_ip`, `rule_id`), and the CRS rule id/message from the
+  `Coraza: Warning. <msg> [file "..."] [line "N"] [id "NNNN"]` text lines, which
+  need `| json | line_format "{{.msg}}" | regexp …` because the quotes are
+  escaped inside the JSON `msg` field.
+- Dashboard variables: `datasource` (Prometheus), `loki`, `loki_namespace`
+  (textbox, default `caddy`) and `host`.
+- README: note that when Grafana runs behind this ingress the WAF blocks its own
+  `/api/ds/query` posts (CRS 932235/942100 → 403 → "No data") and the fix is a
+  per-ingress `waf-rules-configmap` with `ctl:ruleEngine=Off` for `^/(api|apis)/`.
+
 ## [0.9.56] - 2026-12-28
 
 ### Fixed

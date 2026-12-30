@@ -634,7 +634,24 @@ forwardAuth:
 
 Metrics come from the Caddy admin listener (`:2019`, Service `*-metrics`), never
 from port 80/443, so they never traverse the Ingress itself. The chart ships the
-ServiceMonitor, a headless metrics Service and a Grafana dashboard.
+ServiceMonitor, a headless metrics Service and two Grafana dashboards:
+`Caddy Ingress` (metrics) and `Caddy Ingress + WAF` (`caddy-ingress-waf`, metrics
+plus the Coraza WAF).
+
+The WAF itself exports **no Prometheus metrics** — the WAF panels in
+`caddy-ingress-waf` read the caddy logs from Loki instead
+(`logger="http.handlers.waf"`, the structured `WAF rule violation detected`
+event plus the `Coraza: Warning. … [id "NNNN"]` CRS lines). Select the Loki
+datasource and the namespace the caddy pods log into (`loki_namespace`, default
+`caddy`) in the dashboard variables.
+
+> If Grafana itself sits behind this ingress, the WAF inspects the JSON bodies of
+> Grafana's own `/api/ds/query` posts (PromQL/LogQL trips CRS 932235/942100 → 403
+> → panels show "No data"). Keep the WAF on and switch the rule engine off only
+> for Grafana's API paths, the same way per-ingress rules are applied: a
+> ConfigMap with `directives` and the `caddy.ingress/waf-rules-configmap`
+> annotation pointing at it, e.g.
+> `SecRule REQUEST_URI "@rx ^/(api|apis)/" "id:1401,phase:1,pass,nolog,ctl:ruleEngine=Off"`.
 
 ```yaml
 metrics:
@@ -651,6 +668,7 @@ metrics:
 
 grafanaDashboards:
   enabled: true
+  waf: true                  # also ship the WAF dashboard (Loki-backed)
   namespace: monitoring      # empty = release namespace
 
 tracing:

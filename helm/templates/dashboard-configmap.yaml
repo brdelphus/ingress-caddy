@@ -17,4 +17,8 @@ metadata:
 data:
   caddy-ingress.json: |-
 {{ .Files.Get "dashboards/caddy-ingress.json" | indent 4 }}
+{{- if .Values.grafanaDashboards.waf }}
+  caddy-ingress-waf.json: |-
+{{ .Files.Get "dashboards/caddy-ingress-waf.json" | indent 4 }}
+{{- end }}
 {{- end }}
